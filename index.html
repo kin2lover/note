@@ -33,33 +33,40 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 .it{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
 .dd{font-weight:800;font-size:19px;line-height:1.3}.k .dd{color:var(--hot)}.t{font-weight:600}.done .t{text-decoration:line-through}
 .it .row{margin-top:6px}.it button,.it a.b{font-size:14px;padding:6px 12px;border-color:var(--line)}
-#msg{min-height:24px;margin:10px 0 0;font-weight:600}[hidden]{display:none!important}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+body[data-v=memo] section:not([data-v~=memo]),body[data-v=plan] section:not([data-v~=plan]),body[data-v=calc] section:not([data-v~=calc]),body[data-v=bk] section:not([data-v~=bk]){display:none}
+body:not([data-v=memo]) section{padding-top:max(24px,env(safe-area-inset-top))}body[data-v=plan] section[data-v=plan]+section[data-v=plan]{padding-top:0!important}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}
+nav button{justify-content:center;border-color:transparent;min-height:52px}nav button[aria-current]{background:var(--ink);color:var(--bg)}
+#msg{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;padding:12px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}#msg:empty{display:none}[hidden]{display:none!important}
 </style></head><body>
-<section class="band sea"><h1>한마디만 남기세요</h1>
-<p>말하거나 카톡 내용을 붙여넣으면 고객, 매물, 약속, 계약일과 잔금일로 나눠 드려요. <a href="#calc" style="color:inherit;white-space:nowrap">전세·월세 계산</a></p>
+<section class="band sea" data-v="memo"><h1>한마디만 남기세요</h1>
+<p>말하거나 카톡 내용을 붙여넣으면 고객, 매물, 약속, 계약일과 잔금일로 나눠 드려요.</p>
 <label for="say">메모</label>
 <textarea id="say" maxlength="6000" placeholder="휴대폰에서는 키보드의 마이크를 누르고 말하면 됩니다"></textarea>
 <div class="row"><button class="go" id="sort">정리하기</button><button id="hand">직접 적기</button><button id="eg">예시 넣기</button></div>
-<p id="msg" role="status"></p>
 <p class="dim" style="margin:8px 0 0">시험용입니다. 아직 실제 고객 이름과 연락처는 넣지 마세요.</p></section>
-<section class="band" id="alarm" hidden style="padding-bottom:0"><div class="card" style="margin:0"><h2 id="ah"></h2><p id="ap"></p>
+<section class="band" data-v="memo plan" id="alarm" hidden><div class="card" style="margin:0"><h2 id="ah"></h2><p id="ap"></p>
 <div class="row" id="a1"><button class="go" id="share">캘린더로 보내기</button></div>
 <div class="row" id="a2" hidden><button class="go" id="added">캘린더에 추가했어요</button><button id="again">캘린더가 안 열렸어요</button></div></div></section>
-<section class="band" id="review" hidden><h2>이대로 저장할까요?</h2><div id="cards"></div>
+<section class="band" data-v="memo" id="review" hidden><h2>이대로 저장할까요?</h2><div id="cards"></div>
 <div class="row"><button class="go" id="save">모두 저장</button><button id="cancel">취소</button></div></section>
-<section class="band" id="calc" style="padding-bottom:0"><h2>전세·월세 바꿔 계산</h2>
-<div class="row" style="margin:0 0 12px"><button id="m1" aria-pressed="true">전세 → 월세</button><button id="m2" aria-pressed="false">월세 → 전세</button></div>
+<section class="band" data-v="calc" id="calc"><h2>전세·월세 바꿔 계산</h2>
+<div class="row" style="margin:0 0 12px"><button id="m1" aria-pressed="true">전세 → 월세</button><button id="m2" aria-pressed="false">월세 → 전세</button><button id="m3" aria-pressed="false">보증금 조정</button></div>
 <div class="f"><label><span id="l1">전세금</span> (만원)<input id="c1" inputmode="decimal" placeholder="예: 30000"></label>
+<label id="f3" hidden>현재 월세 (만원)<input id="c3" inputmode="decimal" placeholder="예: 50"></label>
 <label><span id="l2">바꿀 보증금</span> (만원)<input id="c2" inputmode="decimal" placeholder="예: 10000"></label>
 <label>1000만원당 월세 (만원)<input id="cr" inputmode="decimal" value="5"></label></div>
 <div class="card" role="status"><div id="co" style="font-size:22px;font-weight:800"></div><div id="cw" class="dim"></div></div>
 <p class="dim" style="margin-top:10px">주택의 계약 기간 중이나 갱신 때 보증금을 월세로 바꾸면 법정 상한이 있어요. 연 5.25%, 1000만원당 4만 3,750원입니다(기준금리 3.25%에 2%p를 더함, 2026년 11월 26일 기준). 새 계약에는 적용되지 않고, 상가는 기준이 달라요.</p></section>
-<section class="band"><h2>앞으로 2주</h2><div class="days" id="days"></div></section>
-<section class="band" style="padding-top:0"><h2>기록</h2>
+<section class="band" data-v="plan"><h2>앞으로 2주</h2><div class="days" id="days"></div></section>
+<section class="band" data-v="plan" style="padding-top:0"><h2>기록</h2>
 <label for="q">찾기</label><input id="q" type="search" placeholder="이름, 주소, 금액">
 <div class="row" id="tabs"></div><div id="undo" class="row" role="status" hidden></div><div id="list"></div></section>
-<section class="band" style="padding-top:0"><h2>백업</h2><p>기록은 이 기기에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 받아 두세요.</p>
-<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p><p class="dim">버전 3</p></section>
+<section class="band" data-v="bk"><h2>백업</h2><p>기록은 이 기기에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 받아 두세요.</p>
+<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p><p class="dim">버전 4</p></section>
+<nav><button data-go="memo">메모</button><button data-go="plan">일정</button><button data-go="calc">계산기</button><button data-go="bk">백업</button></nav>
+<p id="msg" role="status"></p>
 <script src="parse.js"></script>
 <script>
 {
@@ -79,7 +86,9 @@ const KEEP='realtor-note-v1',DRAFT='realtor-note-draft'
 let recs=[],drafts=[],tab='all',sent=[]
 const load=()=>{try{const a=JSON.parse(localStorage.getItem(KEEP)||'[]');recs=Array.isArray(a)?a.filter(r=>r&&r.id).map(r=>({...r,...clean(r)})):[];return true}catch{return false}}
 const write=()=>localStorage.setItem(KEEP,JSON.stringify(recs))
-const say=t=>$('msg').textContent=t
+let hush
+const say=t=>{$('msg').textContent=t;clearTimeout(hush);hush=setTimeout(()=>$('msg').textContent='',8000)}
+function show(v){document.body.dataset.v=v;for(const b of document.querySelectorAll('nav button'))b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current');scrollTo(0,0)}
 const clean=x=>{const r={type:T[x?.type]?x.type:'request'};for(const[k]of F)r[k]=typeof x?.[k]==='string'?x[k].trim().slice(0,600):typeof x?.[k]==='number'?String(x[k]):'';if(!okDate(r.date))r.date='';if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))r.time='';return r}
 const keep=()=>{try{localStorage.setItem(DRAFT,JSON.stringify({say:$('say').value,drafts}))}catch{}}
 
@@ -164,7 +173,7 @@ function item(r){
  const safe=f=>async()=>{try{await f()}catch{say('바꾸지 못했어요. 다시 눌러 주세요.')}}
  row.append(B(r.done?'되돌리기':'끝냄',safe(()=>put({...r,done:!r.done}))))
  if(r.cal&&r.cal===sig(r))m.append(el('div',{className:'dim',textContent:r.done?'캘린더에 넣은 알림은 캘린더에서 지워 주세요.':'캘린더에 넣음'}))
- row.append(B('고치기',()=>{if(drafts.length){say('아래 내용을 먼저 저장하거나 취소해 주세요.');$('review').scrollIntoView();return}drafts=[{...r}];review();$('review').scrollIntoView()}),
+ row.append(B('고치기',()=>{if(drafts.length){show('memo');say('확인 중인 내용을 먼저 저장하거나 취소해 주세요.');$('review').scrollIntoView();return}drafts=[{...r}];show('memo');review();$('review').scrollIntoView()}),
   B('지우기',safe(async()=>{await del(r.id);const u=$('undo');u.hidden=false;u.replaceChildren(el('span',{textContent:r.cal?'지웠어요. 캘린더에 넣은 알림은 캘린더에서 따로 지워 주세요.':'지웠어요.'}),B('되살리기',safe(async()=>{await put(r);u.hidden=true})))})))
  m.append(row)
  e.append(el('div',{className:'dd',textContent:n===null?'날짜 없음':n===0?'오늘':n>0?'D-'+n:-n+'일 지남'}),m);return e}
@@ -185,16 +194,23 @@ const CAP=5.25
 const num=i=>{const s=$(i).value.replace(/[,\s]/g,'');return /^\d+(\.\d+)?$/.test(s)?+s:NaN}
 // 만원 단위 숫자를 "1억 5,000만원"처럼 읽기 좋게 바꾼다
 const won=v=>{let w=Math.round(v*1e4);const e=Math.floor(w/1e8),m=Math.floor(w%1e8/1e4),o=w%1e4;return ([e?e+'억':'',m?m.toLocaleString('ko-KR')+'만':'',o?o.toLocaleString('ko-KR'):''].filter(Boolean).join(' ')||'0')+'원'}
-function calc(){const a=num('c1'),b=num('c2'),k=num('cr'),o=$('co'),w=$('cw');w.textContent=''
- if([a,b,k].some(Number.isNaN)||k<=0){o.textContent='금액을 만원 단위 숫자로 넣어 주세요.';return}
+function calc(){const a=num('c1'),b=num('c2'),k=num('cr'),m=cm===3?num('c3'):0,o=$('co'),w=$('cw');w.textContent=''
+ if([a,b,k,m].some(Number.isNaN)||k<=0){o.textContent='금액을 만원 단위 숫자로 넣어 주세요.';return}
  const rate=+(k*1.2).toFixed(2)
  if(cm===1){if(b>a){o.textContent='바꿀 보증금이 전세금보다 커요.';return}
   o.textContent=`보증금 ${won(b)} · 월세 ${won((a-b)*k/1000)}`
   w.textContent=`줄인 보증금 ${won(a-b)} · 연 ${rate}%`+(rate>CAP?` · 법정 상한(5.25%)으로는 월세 ${won((a-b)*CAP/1200)}`:'')}
- else{o.textContent=`전세 ${won(a+b*1000/k)}`;w.textContent=`보증금 ${won(a)} + 월세 ${won(b)}을 보증금으로 바꾼 ${won(b*1000/k)} · 연 ${rate}%`}}
-function mode(m){cm=m;$('m1').setAttribute('aria-pressed',m===1);$('m2').setAttribute('aria-pressed',m===2)
- $('l1').textContent=m===1?'전세금':'현재 보증금';$('l2').textContent=m===1?'바꿀 보증금':'현재 월세';$('c1').value=$('c2').value='';$('c1').placeholder=m===1?'예: 30000':'예: 10000';$('c2').placeholder=m===1?'예: 10000':'예: 100';calc()}
-$('m1').onclick=()=>mode(1);$('m2').onclick=()=>mode(2);for(const i of['c1','c2','cr'])$(i).oninput=calc;calc()
+ else if(cm===2){o.textContent=`전세 ${won(a+b*1000/k)}`;w.textContent=`보증금 ${won(a)} + 월세 ${won(b)}을 보증금으로 바꾼 ${won(b*1000/k)} · 연 ${rate}%`}
+ else{const d=a-b,n=m+d*k/1000
+  if(n<0){o.textContent=`월세가 0원보다 작아져요. 보증금은 ${won(a+m*1000/k)}까지 올릴 수 있어요.`;return}
+  o.textContent=`보증금 ${won(b)} · 월세 ${won(n)}`
+  w.textContent=(d>0?`보증금을 ${won(d)} 줄여 월세가 ${won(d*k/1000)} 올라요`:d<0?`보증금을 ${won(-d)} 올려 월세가 ${won(-d*k/1000)} 내려요`:'보증금이 같아 월세도 그대로예요')+` · 연 ${rate}%`+(d>0&&rate>CAP?` · 법정 상한(5.25%)으로는 월세 ${won(m+d*CAP/1200)}`:'')}}
+const MODE={1:[['전세금','30000'],['바꿀 보증금','10000']],2:[['현재 보증금','10000'],['현재 월세','100']],3:[['현재 보증금','10000'],['바꿀 보증금','5000']]}
+function mode(n){cm=n;[1,2,3].forEach(i=>$('m'+i).setAttribute('aria-pressed',n===i))
+ MODE[n].forEach(([l,x],i)=>{$('l'+(i+1)).textContent=l;$('c'+(i+1)).value='';$('c'+(i+1)).placeholder='예: '+x});$('f3').hidden=n!==3;$('c3').value='';calc()}
+[1,2,3].forEach(n=>$('m'+n).onclick=()=>mode(n));for(const i of['c1','c2','c3','cr'])$(i).oninput=calc;calc()
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>show(b.dataset.go)
+show('memo')
 $('sort').onclick=sort;$('save').onclick=save
 $('cancel').onclick=()=>{drafts=[];review();say('저장하지 않았어요.')}
 $('hand').onclick=()=>{drafts.push({...clean({memo:$('say').value}),src:$('say').value});review();$('review').scrollIntoView()}
