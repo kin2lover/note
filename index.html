@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<title>중개 한마디 노트</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'self' 'unsafe-inline';style-src 'unsafe-inline';img-src 'self' data:;manifest-src 'self';worker-src 'self';connect-src 'self'">
+<meta name="referrer" content="no-referrer"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="한마디 노트">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf2,#0d1c24);--sea:light-dark(#bfe3ee,#17394a);--ink:light-dark(#13242e,#eaf3f5);--dim:light-dark(#4a5c66,#a9bdc6);--line:light-dark(#cfd6d2,#2c4552);--card:light-dark(#fff,#142a35);--hot:light-dark(#c70f6b,#ff7dbb);--on:light-dark(#fff,#0d1c24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding:clamp(24px,4vw,48px) max(16px,calc((100% - 860px)/2))}
+.sea{background:var(--sea);padding-top:max(24px,env(safe-area-inset-top))}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.1;font-weight:800;margin:0 0 8px}
+h2{font-size:24px;line-height:1.2;font-weight:800;margin:0 0 12px}h3{font-size:16px;margin:24px 0 4px}
+p{margin:0 0 14px}.dim{color:var(--dim);font-size:14px}
+textarea,input,select{width:100%;font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--dim);border-radius:6px;padding:10px 12px;min-height:44px}
+#say{min-height:132px;font-size:18px;resize:vertical;display:block}
+button,a.b{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+button.go{background:var(--hot);border-color:var(--hot);color:var(--on)}button:disabled{opacity:.5;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px;margin-top:12px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+label{font-size:14px;font-weight:600}label.ck{display:flex;gap:10px;align-items:center;font-size:16px;color:var(--hot);margin-top:12px;min-height:44px}
+label.ck input{width:24px;min-height:24px;height:24px;flex:none}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;text-decoration:underline}.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:4px}
+.days div{border:1px solid var(--line);border-radius:6px;padding:6px 4px;text-align:center;font-size:13px;min-height:58px;color:var(--dim)}
+.days b{display:block;font-size:17px;color:var(--ink)}.days .has{background:var(--ink);color:var(--bg)}.days .has b{color:var(--bg)}.days .key{background:var(--hot)}.days .key,.days .key b{color:var(--on)}
+.it{display:grid;grid-template-columns:78px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.dd{font-weight:800;font-size:19px;line-height:1.3}.k .dd{color:var(--hot)}.t{font-weight:600}.done .t{text-decoration:line-through}
+.it .row{margin-top:6px}.it button,.it a.b{font-size:14px;padding:6px 12px;border-color:var(--line)}
+#msg{min-height:24px;margin:10px 0 0;font-weight:600}[hidden]{display:none!important}
+</style></head><body>
+<section class="band sea"><h1>한마디만 남기세요</h1>
+<p>말하거나 카톡 내용을 붙여넣으면 고객, 매물, 약속, 계약일과 잔금일로 나눠 드려요.</p>
+<label for="say">메모</label>
+<textarea id="say" maxlength="6000" placeholder="휴대폰에서는 키보드의 마이크를 누르고 말하면 됩니다"></textarea>
+<div class="row"><button class="go" id="sort">정리하기</button><button id="hand">직접 적기</button><button id="eg">예시 넣기</button></div>
+<p id="msg" role="status"></p>
+<p class="dim" style="margin:8px 0 0">시험용입니다. 아직 실제 고객 이름과 연락처는 넣지 마세요.</p></section>
+<section class="band" id="alarm" hidden style="padding-bottom:0"><div class="card" style="margin:0"><h2 id="ah"></h2><p id="ap"></p>
+<div class="row" id="a1"><button class="go" id="share">캘린더로 보내기</button><button id="file">파일로 받기</button></div>
+<div class="row" id="a2" hidden><button class="go" id="added">캘린더에 추가했어요</button><button id="again">다시 보내기</button></div></div></section>
+<section class="band" id="review" hidden><h2>이대로 저장할까요?</h2><div id="cards"></div>
+<div class="row"><button class="go" id="save">모두 저장</button><button id="cancel">취소</button></div></section>
+<section class="band"><h2>앞으로 2주</h2><div class="days" id="days"></div></section>
+<section class="band" style="padding-top:0"><h2>기록</h2>
+<label for="q">찾기</label><input id="q" type="search" placeholder="이름, 주소, 금액">
+<div class="row" id="tabs"></div><div id="undo" class="row" role="status" hidden></div><div id="list"></div></section>
+<section class="band" style="padding-top:0"><h2>백업</h2><p>기록은 이 기기에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 받아 두세요.</p>
+<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p></section>
+<script src="parse.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i)
+const T={request:'고객 요청',listing:'매물',visit:'방문 약속',call:'다시 연락',contract:'계약일',balance:'잔금일'}
+const F=[['who','고객'],['phone','연락처','tel'],['place','주소·매물'],['money','금액·조건'],['date','날짜','date'],['time','시간','time'],['memo','메모']]
+const KEY=t=>t==='contract'||t==='balance', W='일월화수목금토'
+const el=(n,p={},...c)=>{const e=document.createElement(n);for(const k in p)k in e?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...c);return e}
+const pad=n=>String(n).padStart(2,'0'), iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+const day=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)}
+const add=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return iso(d)}
+const okDate=s=>/^\d{4}-\d\d-\d\d$/.test(s)&&iso(day(s))===s
+const today=()=>iso(new Date()), nice=s=>{const d=day(s);return d.getMonth()+1+'월 '+d.getDate()+'일 '+W[d.getDay()]+'요일'}
+const gap=s=>Math.round((day(s)-day(today()))/864e5)
+const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8)
+const KEEP='realtor-note-v1',DRAFT='realtor-note-draft'
+let recs=[],drafts=[],tab='all',sent=[]
+const load=()=>{try{const a=JSON.parse(localStorage.getItem(KEEP)||'[]');recs=Array.isArray(a)?a.filter(r=>r&&r.id).map(r=>({...r,...clean(r)})):[];return true}catch{return false}}
+const write=()=>localStorage.setItem(KEEP,JSON.stringify(recs))
+const say=t=>$('msg').textContent=t
+const clean=x=>{const r={type:T[x?.type]?x.type:'request'};for(const[k]of F)r[k]=typeof x?.[k]==='string'?x[k].trim().slice(0,600):typeof x?.[k]==='number'?String(x[k]):'';if(!okDate(r.date))r.date='';if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))r.time='';return r}
+const keep=()=>{try{localStorage.setItem(DRAFT,JSON.stringify({say:$('say').value,drafts}))}catch{}}
+
+function sort(){
+ const text=$('say').value.trim();if(!text)return say('먼저 메모를 남겨 주세요.')
+ if(drafts.length)return say('아래 내용을 먼저 저장하거나 취소해 주세요.')
+ drafts=parseNote(text).map(r=>({...clean(r),src:text}))
+ if(!drafts.length)return say('나눌 내용을 찾지 못했어요. "직접 적기"를 눌러 주세요.')
+ say(drafts.length+'개로 나눴어요. 아래에서 확인해 주세요.');review();$('review').scrollIntoView({block:'start'})}
+
+function canSave(){$('save').disabled=drafts.some(d=>KEY(d.type)&&(!d.date||!d.ok))}
+function review(){
+ $('review').hidden=!drafts.length
+ $('cards').replaceChildren(...drafts.map((d,i)=>{
+  const c=el('div',{className:'card'}),g=el('div',{className:'f'}),wd=el('span'),ck=el('input',{type:'checkbox',id:'ok'+i,checked:!!d.ok})
+  const L=el('label',{className:'ck'},ck,wd)
+  const paint=()=>{L.hidden=!KEY(d.type);ck.disabled=!d.date;wd.textContent=d.date?`${T[d.type]} ${day(d.date).getFullYear()}년 ${nice(d.date)}, 맞아요`:`${T[d.type]} 날짜를 넣어 주세요`;canSave()}
+  const s=el('select',{id:'type'+i},...Object.entries(T).map(([v,t])=>el('option',{value:v,textContent:t})));s.value=d.type
+  s.onchange=()=>{d.type=s.value;d.ok=false;ck.checked=false;paint();keep()}
+  g.append(el('label',{},'종류',s))
+  for(const[k,t,ty]of F){const n=el('input',{id:k+i,type:ty||'text',value:d[k]||''});n.oninput=()=>{d[k]=n.value;if(k==='date'){d.ok=false;ck.checked=false;paint()}keep()};g.append(el('label',{},t,n))}
+  ck.onchange=()=>{d.ok=ck.checked;canSave();keep()}
+  const x=el('button',{textContent:d.id?'수정 취소':'이 항목 빼기'});x.onclick=()=>{drafts.splice(i,1);review();keep()}
+  const sum=el('p',{style:'margin:0'}),dt=el('details',{open:!!d.id||d.open||(KEY(d.type)&&!d.date)||!F.some(([k])=>k!=='memo'&&d[k])},el('summary',{textContent:'내용 고치기'}),g)
+  dt.ontoggle=()=>d.open=dt.open
+  const line=()=>sum.replaceChildren(el('b',{textContent:T[d.type]+' '}),[d.who,d.phone,d.place,d.money,d.date&&nice(d.date)+(d.time?' '+d.time:''),d.memo].filter(Boolean).join(' · ')||'내용 없음')
+  g.addEventListener('input',line);g.addEventListener('change',line);line()
+  c.append(sum,L,dt,el('div',{className:'row'},x));paint();return c}));canSave();keep()}
+
+// 저장 직전에 다시 읽어, 다른 창에서 저장한 기록을 덮어쓰지 않는다
+function change(f){load();const old=recs;recs=f(recs);try{write()}catch(e){recs=old;throw e}list()}
+const put=r=>change(a=>a.filter(x=>x.id!==r.id).concat(r)),del=id=>change(a=>a.filter(x=>x.id!==id))
+async function save(){
+ $('save').disabled=true;const all=drafts.length,isNew=drafts.some(d=>!d.id)
+ try{while(drafts.length){const{ok,open,...d}=drafts[0],o=recs.find(r=>r.id===d.id)
+   await put({...d,...clean(d),id:d.id||rid(),src:d.src||'',done:o?.done||false,cal:o?.cal||'',made:d.made||Date.now()});drafts.shift()}
+  if(isNew)$('say').value='';say(all+'개를 저장했어요.'+(todo().length?' 이제 알림을 캘린더로 보내 주세요.':''))
+ }catch(e){say('저장하지 못했어요. 사파리의 개인정보 보호 모드인지, 저장 공간이 남았는지 확인해 주세요. 남은 항목은 아래에 그대로 있어요.')}
+ review();keep()}
+
+const name=r=>[r.place,r.who].filter(Boolean).join(' · ')||r.memo||r.money||'내용 없음'
+const stamp=d=>d.toISOString().replace(/[-:]|\.\d+/g,'')
+// 한국 시간은 항상 UTC+9
+const kst=(d,t)=>new Date(`${d}T${t}:00+09:00`)
+function alarms(r){
+ if(KEY(r.type))return[[7,'7일 전'],[1,'하루 전'],[0,'당일']].map(([n,l])=>({l,at:kst(add(r.date,-n),'09:00'),title:`${T[r.type]} ${n?l:'오늘'}: ${name(r)}`})).filter(a=>a.at>new Date())
+ return[{l:r.time?'약속 시간':'당일 오전 9시',at:kst(r.date,r.time||'09:00'),title:`${T[r.type]}: ${name(r)}`}].filter(a=>a.at>new Date())}
+const body=r=>[r.date+(r.time?' '+r.time:''),r.money,r.memo].filter(Boolean).join('\n')
+const ie=s=>s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/([,;])/g,'\\$1')
+const fold=s=>{let o='',n=0;for(const c of s){const b=new TextEncoder().encode(c).length;if(n+b>73){o+='\r\n ';n=1}o+=c;n+=b}return o}
+// 아이폰은 같은 UID의 일정을 갱신하지 않을 수 있어, 내용이 바뀌면 UID도 바꾼다
+const sig=r=>[r.type,r.date,r.time,name(r),r.money].join('|')
+const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)}
+const todo=()=>recs.filter(r=>!r.done&&r.date&&r.cal!==sig(r)&&alarms(r).length)
+const ics=a=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//realtor-note//KO','CALSCALE:GREGORIAN',...a.flatMap(r=>alarms(r).flatMap(x=>['BEGIN:VEVENT',`UID:${r.id}-${hash(sig(r)+x.l)}@realtor-note`,'DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(x.at),'DTEND:'+stamp(new Date(+x.at+18e5)),'SUMMARY:'+ie(x.title),'DESCRIPTION:'+ie(body(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(x.title),'TRIGGER:'+(r.type==='visit'&&r.time?'-PT1H':'PT0M'),'END:VALARM','END:VEVENT'])),'END:VCALENDAR',''].map(fold).join('\r\n')
+function dl(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
+const mark=a=>{sent=a.map(r=>[r.id,sig(r)]);alarmBox()}
+async function toCal(){const a=todo(),f=new File([ics(a)],'alarm.ics',{type:'text/calendar'})
+ if(!navigator.canShare?.({files:[f]})){dl('alarm.ics',ics(a),'text/calendar');return mark(a)}
+ try{await navigator.share({files:[f]});mark(a)}catch(e){if(e.name!=='AbortError'){dl('alarm.ics',ics(a),'text/calendar');mark(a)}}}
+function alarmBox(){const a=todo(),old=a.filter(r=>r.cal).length
+ $('alarm').hidden=!a.length&&!sent.length;$('a1').hidden=!!sent.length;$('a2').hidden=!sent.length
+ $('ah').textContent=sent.length?'캘린더에서 추가를 눌렀나요?':`아직 캘린더에 없는 알림이 ${a.length}건 있어요`
+ $('ap').textContent=(sent.length?'캘린더에 일정이 보이는지 확인한 다음 눌러 주세요.':'계약일과 잔금일은 7일 전, 하루 전, 당일 오전 9시에 알립니다. 방문 약속은 1시간 전에 알립니다.')+(old?` 이 중 ${old}건은 내용이 바뀌었으니 캘린더의 예전 일정은 지워 주세요.`:'')}
+
+function item(r){
+ const n=r.date?gap(r.date):null,e=el('div',{className:'it'+(KEY(r.type)?' k':'')+(r.done?' done':'')})
+ const m=el('div',{},el('div',{className:'t',textContent:T[r.type]+' · '+name(r)}),el('div',{className:'dim',textContent:[r.date&&nice(r.date)+(r.time?' '+r.time:''),r.money,r.phone,name(r)!==r.memo&&r.memo].filter(Boolean).join(' · ')}))
+ const B=(t,f)=>{const b=el('button',{textContent:t});b.onclick=f;return b},row=el('div',{className:'row'})
+ const safe=f=>async()=>{try{await f()}catch{say('바꾸지 못했어요. 다시 눌러 주세요.')}}
+ row.append(B(r.done?'되돌리기':'끝냄',safe(()=>put({...r,done:!r.done}))))
+ if(r.cal&&r.cal===sig(r))m.append(el('div',{className:'dim',textContent:r.done?'캘린더에 넣은 알림은 캘린더에서 지워 주세요.':'캘린더에 넣음'}))
+ row.append(B('고치기',()=>{if(drafts.length){say('아래 내용을 먼저 저장하거나 취소해 주세요.');$('review').scrollIntoView();return}drafts=[{...r}];review();$('review').scrollIntoView()}),
+  B('지우기',safe(async()=>{await del(r.id);const u=$('undo');u.hidden=false;u.replaceChildren(el('span',{textContent:r.cal?'지웠어요. 캘린더에 넣은 알림은 캘린더에서 따로 지워 주세요.':'지웠어요.'}),B('되살리기',safe(async()=>{await put(r);u.hidden=true})))})))
+ m.append(row)
+ e.append(el('div',{className:'dd',textContent:n===null?'날짜 없음':n===0?'오늘':n>0?'D-'+n:-n+'일 지남'}),m);return e}
+
+function list(){
+ const t=today();alarmBox()
+ $('days').replaceChildren(...Array.from({length:14},(_,i)=>{const s=add(t,i),h=recs.filter(r=>!r.done&&r.date===s),k=h.find(r=>KEY(r.type))
+  return el('div',{className:k?'has key':h.length?'has':''},i?W[day(s).getDay()]:'오늘',el('b',{textContent:day(s).getDate()}),h.length?(k?T[k.type]:h.length+'건'):'')}))
+ $('tabs').replaceChildren(...[['all','전체'],...Object.entries(T)].map(([v,l])=>{const b=el('button',{textContent:l,'aria-pressed':String(tab===v)});b.onclick=()=>{tab=v;list()};return b}))
+ const q=$('q').value.trim().toLowerCase()
+ const a=recs.filter(r=>(tab==='all'||r.type===tab)&&(!q||F.some(([k])=>(r[k]||'').toLowerCase().includes(q)))).sort((x,y)=>(x.date||'9')<(y.date||'9')?-1:(x.date||'9')>(y.date||'9')?1:(x.time||'').localeCompare(y.time||''))
+ const G=[['지났는데 아직 안 끝난 일',r=>!r.done&&r.date&&r.date<t],['오늘',r=>!r.done&&r.date===t],['앞으로',r=>!r.done&&r.date>t],['날짜 없는 기록',r=>!r.done&&!r.date],['끝낸 일',r=>r.done]]
+ const out=G.flatMap(([h,f])=>{const x=a.filter(f);return x.length?[el('h3',{textContent:h}),...x.map(item)]:[]})
+ $('list').replaceChildren(...(out.length?out:[el('p',{className:'dim',style:'margin-top:16px',textContent:recs.length?'찾는 기록이 없어요.':'아직 기록이 없어요. 위에서 "예시 넣기"를 누르고 "정리하기"를 눌러 보세요.'})]))}
+
+$('sort').onclick=sort;$('save').onclick=save
+$('cancel').onclick=()=>{drafts=[];review();say('저장하지 않았어요.')}
+$('hand').onclick=()=>{drafts.push({...clean({memo:$('say').value}),src:$('say').value});review();$('review').scrollIntoView()}
+$('eg').onclick=()=>{if($('say').value.trim())return say('적어 둔 메모가 있어요. 비운 다음 눌러 주세요.');const c=day(add(today(),10)),b=day(add(today(),40)),f=d=>d.getMonth()+1+'월 '+d.getDate()+'일';$('say').value=`김하늘 고객 전세 3억에 방 두 개 찾음, 토요일 2시에 푸른아파트 302호 보여주기로 했고 내일 집주인한테 전화해야 함. 그리고 별빛빌라 201호는 매매 4억 2천, 계약은 ${f(c)}, 잔금은 ${f(b)}`;keep()}
+$('say').oninput=keep;$('q').oninput=list
+$('share').onclick=toCal;$('file').onclick=()=>{const a=todo();dl('alarm.ics',ics(a),'text/calendar');mark(a)}
+$('added').onclick=()=>{const m=new Map(sent);try{change(a=>a.map(r=>m.has(r.id)?{...r,cal:m.get(r.id)}:r));sent=[];list();say('알림을 넣은 것으로 표시했어요.')}catch{say('표시하지 못했어요. 다시 눌러 주세요.')}}
+$('again').onclick=()=>{sent=[];alarmBox()}
+$('bk').onclick=async()=>{load();const n='note-backup-'+today()+'.json',t=JSON.stringify({app:'realtor-note',v:1,recs}),f=new File([t],n,{type:'application/json'})
+ if(navigator.canShare?.({files:[f]})&&/iPhone|iPad/.test(navigator.userAgent)){try{await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return;dl(n,t,'application/json')}}else dl(n,t,'application/json')
+ try{localStorage.setItem(KEEP+'-bk',today())}catch{}bkd()}
+const bkd=()=>{let d='';try{d=localStorage.getItem(KEEP+'-bk')||''}catch{}$('bd').textContent=okDate(d)?'마지막 백업: '+nice(d):'아직 백업하지 않았어요.'}
+$('rs').onclick=()=>$('rf').click()
+$('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return
+ try{const v=JSON.parse(await f.text());if(v.app!=='realtor-note'||!Array.isArray(v.recs))throw 0
+  const a=v.recs.filter(r=>r&&typeof r.id==='string').map(r=>({...clean(r),id:r.id,src:String(r.src||''),done:!!r.done,made:+r.made||0,cal:String(r.cal||'')}))
+  let n=0;change(o=>{const h=new Set(o.map(r=>r.id)),x=a.filter(r=>!h.has(r.id));n=x.length;return o.concat(x)});say(n+'개를 되살렸어요. 이미 있는 기록은 그대로 두었어요.')}catch{say('이 앱의 백업 파일이 아니거나 저장하지 못했어요.')}}
+if(!load())say('저장된 기록을 읽지 못했어요.')
+try{const d=JSON.parse(localStorage.getItem(DRAFT)||'{}');if(d.say)$('say').value=d.say;if(Array.isArray(d.drafts))drafts=d.drafts}catch{}
+review();list();bkd()
+addEventListener('storage',e=>{if(e.key===KEEP){load();list()}})
+let shown=today();const tick=()=>{if(shown!==today()){shown=today();list()}};setInterval(tick,6e4);document.addEventListener('visibilitychange',tick)
+navigator.storage?.persist?.().catch(()=>{})
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})
+}
+</script></body></html>
