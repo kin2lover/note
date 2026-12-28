@@ -43,8 +43,8 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <p id="msg" role="status"></p>
 <p class="dim" style="margin:8px 0 0">시험용입니다. 아직 실제 고객 이름과 연락처는 넣지 마세요.</p></section>
 <section class="band" id="alarm" hidden style="padding-bottom:0"><div class="card" style="margin:0"><h2 id="ah"></h2><p id="ap"></p>
-<div class="row" id="a1"><button class="go" id="share">캘린더로 보내기</button><button id="file">파일로 받기</button></div>
-<div class="row" id="a2" hidden><button class="go" id="added">캘린더에 추가했어요</button><button id="again">다시 보내기</button></div></div></section>
+<div class="row" id="a1"><button class="go" id="share">캘린더로 보내기</button></div>
+<div class="row" id="a2" hidden><button class="go" id="added">캘린더에 추가했어요</button><button id="again">캘린더가 안 열렸어요</button></div></div></section>
 <section class="band" id="review" hidden><h2>이대로 저장할까요?</h2><div id="cards"></div>
 <div class="row"><button class="go" id="save">모두 저장</button><button id="cancel">취소</button></div></section>
 <section class="band"><h2>앞으로 2주</h2><div class="days" id="days"></div></section>
@@ -52,7 +52,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <label for="q">찾기</label><input id="q" type="search" placeholder="이름, 주소, 금액">
 <div class="row" id="tabs"></div><div id="undo" class="row" role="status" hidden></div><div id="list"></div></section>
 <section class="band" style="padding-top:0"><h2>백업</h2><p>기록은 이 기기에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 받아 두세요.</p>
-<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p></section>
+<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p><p class="dim">버전 2</p></section>
 <script src="parse.js"></script>
 <script>
 {
@@ -129,14 +129,26 @@ const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return 
 const todo=()=>recs.filter(r=>!r.done&&r.date&&r.cal!==sig(r)&&alarms(r).length)
 const ics=a=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//realtor-note//KO','CALSCALE:GREGORIAN',...a.flatMap(r=>alarms(r).flatMap(x=>['BEGIN:VEVENT',`UID:${r.id}-${hash(sig(r)+x.l)}@realtor-note`,'DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(x.at),'DTEND:'+stamp(new Date(+x.at+18e5)),'SUMMARY:'+ie(x.title),'DESCRIPTION:'+ie(body(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(x.title),'TRIGGER:'+(r.type==='visit'&&r.time?'-PT1H':'PT0M'),'END:VALARM','END:VEVENT'])),'END:VCALENDAR',''].map(fold).join('\r\n')
 function dl(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
-const mark=a=>{sent=a.map(r=>[r.id,sig(r)]);alarmBox()}
-async function toCal(){const a=todo(),f=new File([ics(a)],'alarm.ics',{type:'text/calendar'})
- if(!navigator.canShare?.({files:[f]})){dl('alarm.ics',ics(a),'text/calendar');return mark(a)}
- try{await navigator.share({files:[f]});mark(a)}catch(e){if(e.name!=='AbortError'){dl('alarm.ics',ics(a),'text/calendar');mark(a)}}}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
+// 보내는 도중 화면이 바뀌거나 앱이 닫혀도 이어지도록 상태를 저장한다
+const SENT=KEEP+'-sent',WAY=KEEP+'-way'
+const mark=a=>{sent=a.map(r=>[r.id,sig(r)]);try{localStorage.setItem(SENT,JSON.stringify(sent))}catch{}alarmBox()}
+const unmark=()=>{sent=[];try{localStorage.removeItem(SENT)}catch{}window.caches?.delete('cal').catch(()=>{})}
+// 아이폰의 공유 목록에는 캘린더가 없어, 일정 파일을 화면에서 직접 연다. 기기마다 되는 방법이 달라 차례로 시도한다
+const WAYS=['blob','page','share']
+let way=0;try{way=Math.max(0,WAYS.indexOf(localStorage.getItem(WAY)))}catch{}
+const go=u=>{const a=el('a',{href:u,target:'_self'});document.body.append(a);a.click();a.remove()}
+async function toCal(){const a=todo();if(!a.length)return alarmBox()
+ const t=ics(a);if(!IOS){dl('alarm.ics',t,'text/calendar');return mark(a)}
+ if(WAYS[way]==='page'&&!navigator.serviceWorker?.controller)way=2
+ if(WAYS[way]==='blob'){mark(a);return go(URL.createObjectURL(new Blob([t],{type:'text/calendar;charset=utf-8'})))}
+ if(WAYS[way]==='page'){try{const u=new URL('cal/alarm.ics',location.href).href;await(await caches.open('cal')).put(u,new Response(t,{headers:{'Content-Type':'text/calendar; charset=utf-8'}}));mark(a);return go(u)}catch{way=2}}
+ const f=new File([t],'alarm.ics',{type:'text/calendar'})
+ try{await navigator.share({files:[f]});mark(a)}catch(e){if(e.name!=='AbortError')say('파일을 보내지 못했어요. 다시 눌러 주세요.')}}
 function alarmBox(){const a=todo(),old=a.filter(r=>r.cal).length
  $('alarm').hidden=!a.length&&!sent.length;$('a1').hidden=!!sent.length;$('a2').hidden=!sent.length
  $('ah').textContent=sent.length?'캘린더에서 추가를 눌렀나요?':`아직 캘린더에 없는 알림이 ${a.length}건 있어요`
- $('ap').textContent=(sent.length?'캘린더에 일정이 보이는지 확인한 다음 눌러 주세요.':'계약일과 잔금일은 7일 전, 하루 전, 당일 오전 9시에 알립니다. 방문 약속은 1시간 전에 알립니다.')+(old?` 이 중 ${old}건은 내용이 바뀌었으니 캘린더의 예전 일정은 지워 주세요.`:'')}
+ $('ap').textContent=(sent.length?'캘린더 앱에 일정이 보이는지 확인한 다음 눌러 주세요.':IOS&&WAYS[way]==='share'?'공유 목록에서 "파일에 저장"을 고른 뒤, 파일 앱에서 alarm.ics를 눌러 추가해 주세요.':'계약일과 잔금일은 7일 전, 하루 전, 당일 오전 9시에 알립니다. 방문 약속은 1시간 전에 알립니다.')+(old?` 이 중 ${old}건은 내용이 바뀌었으니 캘린더의 예전 일정은 지워 주세요.`:'')}
 
 function item(r){
  const n=r.date?gap(r.date):null,e=el('div',{className:'it'+(KEY(r.type)?' k':'')+(r.done?' done':'')})
@@ -166,9 +178,9 @@ $('cancel').onclick=()=>{drafts=[];review();say('저장하지 않았어요.')}
 $('hand').onclick=()=>{drafts.push({...clean({memo:$('say').value}),src:$('say').value});review();$('review').scrollIntoView()}
 $('eg').onclick=()=>{if($('say').value.trim())return say('적어 둔 메모가 있어요. 비운 다음 눌러 주세요.');const c=day(add(today(),10)),b=day(add(today(),40)),f=d=>d.getMonth()+1+'월 '+d.getDate()+'일';$('say').value=`김하늘 고객 전세 3억에 방 두 개 찾음, 토요일 2시에 푸른아파트 302호 보여주기로 했고 내일 집주인한테 전화해야 함. 그리고 별빛빌라 201호는 매매 4억 2천, 계약은 ${f(c)}, 잔금은 ${f(b)}`;keep()}
 $('say').oninput=keep;$('q').oninput=list
-$('share').onclick=toCal;$('file').onclick=()=>{const a=todo();dl('alarm.ics',ics(a),'text/calendar');mark(a)}
-$('added').onclick=()=>{const m=new Map(sent);try{change(a=>a.map(r=>m.has(r.id)?{...r,cal:m.get(r.id)}:r));sent=[];list();say('알림을 넣은 것으로 표시했어요.')}catch{say('표시하지 못했어요. 다시 눌러 주세요.')}}
-$('again').onclick=()=>{sent=[];alarmBox()}
+$('share').onclick=toCal
+$('added').onclick=()=>{const m=new Map(sent);try{change(a=>a.map(r=>m.has(r.id)?{...r,cal:m.get(r.id)}:r));unmark();try{localStorage.setItem(WAY,WAYS[way])}catch{}list();say('알림을 넣은 것으로 표시했어요.')}catch{say('표시하지 못했어요. 다시 눌러 주세요.')}}
+$('again').onclick=()=>{unmark();if(IOS)way=(way+1)%WAYS.length;alarmBox();say(IOS?'다른 방법으로 바꿨어요. "캘린더로 보내기"를 다시 눌러 주세요.':'다시 보낼 수 있어요.')}
 $('bk').onclick=async()=>{load();const n='note-backup-'+today()+'.json',t=JSON.stringify({app:'realtor-note',v:1,recs}),f=new File([t],n,{type:'application/json'})
  if(navigator.canShare?.({files:[f]})&&/iPhone|iPad/.test(navigator.userAgent)){try{await navigator.share({files:[f]})}catch(e){if(e.name==='AbortError')return;dl(n,t,'application/json')}}else dl(n,t,'application/json')
  try{localStorage.setItem(KEEP+'-bk',today())}catch{}bkd()}
@@ -180,6 +192,7 @@ $('rf').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)ret
   let n=0;change(o=>{const h=new Set(o.map(r=>r.id)),x=a.filter(r=>!h.has(r.id));n=x.length;return o.concat(x)});say(n+'개를 되살렸어요. 이미 있는 기록은 그대로 두었어요.')}catch{say('이 앱의 백업 파일이 아니거나 저장하지 못했어요.')}}
 if(!load())say('저장된 기록을 읽지 못했어요.')
 try{const d=JSON.parse(localStorage.getItem(DRAFT)||'{}');if(d.say)$('say').value=d.say;if(Array.isArray(d.drafts))drafts=d.drafts}catch{}
+try{const s=JSON.parse(localStorage.getItem(SENT)||'[]');if(Array.isArray(s))sent=s}catch{}
 review();list();bkd()
 addEventListener('storage',e=>{if(e.key===KEEP){load();list()}})
 let shown=today();const tick=()=>{if(shown!==today()){shown=today();list()}};setInterval(tick,6e4);document.addEventListener('visibilitychange',tick)
