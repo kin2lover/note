@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline' https://api.vworld.kr">
+<meta name="referrer" content="origin">
+<script>
+// 브이월드 응답은 외부 스크립트로 들어온다. 고객 기록에 닿지 않도록 격리된 틀(sandbox)에서만 실행한다.
+let n = 0
+function jsonp(path, params) {
+  return new Promise((ok, no) => {
+    const cb = 'vw' + (++n) + '_' + Date.now(), s = document.createElement('script')
+    const done = () => { clearTimeout(t); delete window[cb]; s.remove() }
+    const t = setTimeout(() => { done(); no('network') }, 12000)
+    window[cb] = v => { done(); ok(v) }
+    s.onerror = () => { done(); no('network') }
+    s.src = 'https://api.vworld.kr' + path + '?' + new URLSearchParams({ ...params, callback: cb })
+    document.head.append(s)
+  })
+}
+const txt = v => v == null ? '' : String(v).slice(0, 200)
+const fail = e => { throw txt(e && (e.text || e.code)) || 'unknown' }
+async function lookup({ address, dong, ho, key, domain }) {
+  const base = { key, domain }
+  let point, found
+  for (const type of ['PARCEL', 'ROAD']) {
+    const r = (await jsonp('/req/address', { ...base, service: 'address', version: '2.0', request: 'getcoord', crs: 'epsg:4326', format: 'json', type, address })).response
+    if (r?.status === 'ERROR') fail(r.error)
+    if (r?.status === 'OK') { point = r.result.point; found = r.refined?.text; break }
+  }
+  if (!point) throw 'noaddress'
+  const d = (await jsonp('/req/data', { ...base, service: 'data', version: '2.0', request: 'GetFeature', data: 'LP_PA_CBND_BUBUN', format: 'json', crs: 'epsg:4326', geometry: 'false', geomFilter: `POINT(${point.x} ${point.y})` })).response
+  if (d?.status === 'ERROR') fail(d.error)
+  const p = d?.result?.featureCollection?.features?.[0]?.properties
+  if (!p) throw 'noland'
+  const out = { address: txt(p.addr || found), price: Number(p.jiga) || 0, year: txt(p.gosi_year), month: txt(p.gosi_month), homes: [], homeError: '' }
+  if (dong || ho) try {
+    const q = { ...base, pnu: p.pnu, format: 'json', numOfRows: '1000', pageNo: '1' }
+    if (dong) q.dongNm = dong
+    if (ho) q.hoNm = ho
+    const a = await jsonp('/ned/data/getApartHousingPriceAttr', q)
+    const list = a?.apartHousingPrices?.field
+    if (!list) out.homeError = txt(a?.apartHousingPrices?.resultMsg || a?.response?.error?.text)
+    else out.homes = [].concat(list).sort((x, y) => y.stdrYear - x.stdrYear).slice(0, 10)
+      .map(h => ({ name: txt(h.aphusNm), dong: txt(h.dongNm), ho: txt(h.hoNm), area: txt(h.prvuseAr), price: Number(h.pblntfPc) || 0, year: txt(h.stdrYear) }))
+  } catch (e) { out.homeError = txt(e) }
+  return out
+}
+addEventListener('message', async e => {
+  if (e.source !== parent) return
+  const { id } = e.data
+  try { parent.postMessage({ id, ok: await lookup(e.data) }, '*') }
+  catch (x) { parent.postMessage({ id, error: typeof x === 'string' ? x : 'unknown' }, '*') }
+})
+</script>
