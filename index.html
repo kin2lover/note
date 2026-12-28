@@ -36,7 +36,7 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 #msg{min-height:24px;margin:10px 0 0;font-weight:600}[hidden]{display:none!important}
 </style></head><body>
 <section class="band sea"><h1>한마디만 남기세요</h1>
-<p>말하거나 카톡 내용을 붙여넣으면 고객, 매물, 약속, 계약일과 잔금일로 나눠 드려요.</p>
+<p>말하거나 카톡 내용을 붙여넣으면 고객, 매물, 약속, 계약일과 잔금일로 나눠 드려요. <a href="#calc" style="color:inherit;white-space:nowrap">전세·월세 계산</a></p>
 <label for="say">메모</label>
 <textarea id="say" maxlength="6000" placeholder="휴대폰에서는 키보드의 마이크를 누르고 말하면 됩니다"></textarea>
 <div class="row"><button class="go" id="sort">정리하기</button><button id="hand">직접 적기</button><button id="eg">예시 넣기</button></div>
@@ -47,12 +47,19 @@ summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weig
 <div class="row" id="a2" hidden><button class="go" id="added">캘린더에 추가했어요</button><button id="again">캘린더가 안 열렸어요</button></div></div></section>
 <section class="band" id="review" hidden><h2>이대로 저장할까요?</h2><div id="cards"></div>
 <div class="row"><button class="go" id="save">모두 저장</button><button id="cancel">취소</button></div></section>
+<section class="band" id="calc" style="padding-bottom:0"><h2>전세·월세 바꿔 계산</h2>
+<div class="row" style="margin:0 0 12px"><button id="m1" aria-pressed="true">전세 → 월세</button><button id="m2" aria-pressed="false">월세 → 전세</button></div>
+<div class="f"><label><span id="l1">전세금</span> (만원)<input id="c1" inputmode="decimal" placeholder="예: 30000"></label>
+<label><span id="l2">바꿀 보증금</span> (만원)<input id="c2" inputmode="decimal" placeholder="예: 10000"></label>
+<label>1000만원당 월세 (만원)<input id="cr" inputmode="decimal" value="5"></label></div>
+<div class="card" role="status"><div id="co" style="font-size:22px;font-weight:800"></div><div id="cw" class="dim"></div></div>
+<p class="dim" style="margin-top:10px">주택의 계약 기간 중이나 갱신 때 보증금을 월세로 바꾸면 법정 상한이 있어요. 연 5.25%, 1000만원당 4만 3,750원입니다(기준금리 3.25%에 2%p를 더함, 2026년 11월 26일 기준). 새 계약에는 적용되지 않고, 상가는 기준이 달라요.</p></section>
 <section class="band"><h2>앞으로 2주</h2><div class="days" id="days"></div></section>
 <section class="band" style="padding-top:0"><h2>기록</h2>
 <label for="q">찾기</label><input id="q" type="search" placeholder="이름, 주소, 금액">
 <div class="row" id="tabs"></div><div id="undo" class="row" role="status" hidden></div><div id="list"></div></section>
 <section class="band" style="padding-top:0"><h2>백업</h2><p>기록은 이 기기에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 받아 두세요.</p>
-<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p><p class="dim">버전 2</p></section>
+<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p><p class="dim">버전 3</p></section>
 <script src="parse.js"></script>
 <script>
 {
@@ -173,6 +180,21 @@ function list(){
  const out=G.flatMap(([h,f])=>{const x=a.filter(f);return x.length?[el('h3',{textContent:h}),...x.map(item)]:[]})
  $('list').replaceChildren(...(out.length?out:[el('p',{className:'dim',style:'margin-top:16px',textContent:recs.length?'찾는 기록이 없어요.':'아직 기록이 없어요. 위에서 "예시 넣기"를 누르고 "정리하기"를 눌러 보세요.'})]))}
 
+let cm=1
+const CAP=5.25
+const num=i=>{const s=$(i).value.replace(/[,\s]/g,'');return /^\d+(\.\d+)?$/.test(s)?+s:NaN}
+// 만원 단위 숫자를 "1억 5,000만원"처럼 읽기 좋게 바꾼다
+const won=v=>{let w=Math.round(v*1e4);const e=Math.floor(w/1e8),m=Math.floor(w%1e8/1e4),o=w%1e4;return ([e?e+'억':'',m?m.toLocaleString('ko-KR')+'만':'',o?o.toLocaleString('ko-KR'):''].filter(Boolean).join(' ')||'0')+'원'}
+function calc(){const a=num('c1'),b=num('c2'),k=num('cr'),o=$('co'),w=$('cw');w.textContent=''
+ if([a,b,k].some(Number.isNaN)||k<=0){o.textContent='금액을 만원 단위 숫자로 넣어 주세요.';return}
+ const rate=+(k*1.2).toFixed(2)
+ if(cm===1){if(b>a){o.textContent='바꿀 보증금이 전세금보다 커요.';return}
+  o.textContent=`보증금 ${won(b)} · 월세 ${won((a-b)*k/1000)}`
+  w.textContent=`줄인 보증금 ${won(a-b)} · 연 ${rate}%`+(rate>CAP?` · 법정 상한(5.25%)으로는 월세 ${won((a-b)*CAP/1200)}`:'')}
+ else{o.textContent=`전세 ${won(a+b*1000/k)}`;w.textContent=`보증금 ${won(a)} + 월세 ${won(b)}을 보증금으로 바꾼 ${won(b*1000/k)} · 연 ${rate}%`}}
+function mode(m){cm=m;$('m1').setAttribute('aria-pressed',m===1);$('m2').setAttribute('aria-pressed',m===2)
+ $('l1').textContent=m===1?'전세금':'현재 보증금';$('l2').textContent=m===1?'바꿀 보증금':'현재 월세';$('c1').value=$('c2').value='';$('c1').placeholder=m===1?'예: 30000':'예: 10000';$('c2').placeholder=m===1?'예: 10000':'예: 100';calc()}
+$('m1').onclick=()=>mode(1);$('m2').onclick=()=>mode(2);for(const i of['c1','c2','cr'])$(i).oninput=calc;calc()
 $('sort').onclick=sort;$('save').onclick=save
 $('cancel').onclick=()=>{drafts=[];review();say('저장하지 않았어요.')}
 $('hand').onclick=()=>{drafts.push({...clean({memo:$('say').value}),src:$('say').value});review();$('review').scrollIntoView()}
