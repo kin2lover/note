@@ -41,7 +41,7 @@ nav button{justify-content:center;padding:8px 2px;white-space:nowrap;border-colo
 #msg{position:fixed;left:12px;right:12px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:600px;margin:0 auto;padding:12px 16px;border-radius:8px;background:var(--ink);color:var(--bg);font-weight:600}#msg:empty{display:none}[hidden]{display:none!important}
 </style></head><body>
 <section class="band sea" data-v="memo"><h1>한마디만 남기세요</h1>
-<p>말하거나 카톡 내용을 붙여넣으면 고객, 매물, 약속, 계약일과 잔금일로 나눠 드려요.</p>
+<p>말하거나 카톡 내용을 붙여넣으면 고객, 매물, 약속, 계약일과 잔금일, 개인 일정으로 나눠 드려요.</p>
 <label for="say">메모</label>
 <textarea id="say" maxlength="6000" placeholder="휴대폰에서는 키보드의 마이크를 누르고 말하면 됩니다"></textarea>
 <div class="row"><button class="go" id="sort">정리하기</button><button id="hand">직접 적기</button><button id="eg">예시 넣기</button></div>
@@ -72,14 +72,14 @@ nav button{justify-content:center;padding:8px 2px;white-space:nowrap;border-colo
 <label for="q">찾기</label><input id="q" type="search" placeholder="이름, 주소, 금액">
 <div class="row" id="tabs"></div><div id="undo" class="row" role="status" hidden></div><div id="list"></div></section>
 <section class="band" data-v="bk"><h2>백업</h2><p>기록은 이 기기에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 받아 두세요.</p>
-<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p><p class="dim">버전 5</p></section>
+<div class="row"><button id="bk">백업 파일 받기</button><button id="rs">백업에서 되살리기</button><input id="rf" type="file" accept=".json,application/json" hidden></div><p class="dim" id="bd" style="margin-top:10px"></p><p class="dim">버전 6</p></section>
 <nav><button data-go="memo">메모</button><button data-go="plan">일정</button><button data-go="calc">계산기</button><button data-go="price">공시가</button><button data-go="bk">백업</button></nav>
 <p id="msg" role="status"></p>
 <script src="parse.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i)
-const T={request:'고객 요청',listing:'매물',visit:'방문 약속',call:'다시 연락',contract:'계약일',balance:'잔금일'}
+const T={request:'고객 요청',listing:'매물',visit:'방문 약속',call:'다시 연락',contract:'계약일',balance:'잔금일',personal:'개인 일정'}
 const F=[['who','고객'],['phone','연락처','tel'],['place','주소·매물'],['money','금액·조건'],['date','날짜','date'],['time','시간','time'],['memo','메모']]
 const KEY=t=>t==='contract'||t==='balance', W='일월화수목금토'
 const el=(n,p={},...c)=>{const e=document.createElement(n);for(const k in p)k in e?e[k]=p[k]:e.setAttribute(k,p[k]);e.append(...c);return e}
@@ -137,7 +137,7 @@ async function save(){
  }catch(e){say('저장하지 못했어요. 사파리의 개인정보 보호 모드인지, 저장 공간이 남았는지 확인해 주세요. 남은 항목은 아래에 그대로 있어요.')}
  review();keep()}
 
-const name=r=>[r.place,r.who].filter(Boolean).join(' · ')||r.memo||r.money||'내용 없음'
+const name=r=>r.type==='personal'?r.memo||r.place||r.who||'내용 없음':[r.place,r.who].filter(Boolean).join(' · ')||r.memo||r.money||'내용 없음'
 const stamp=d=>d.toISOString().replace(/[-:]|\.\d+/g,'')
 // 한국 시간은 항상 UTC+9
 const kst=(d,t)=>new Date(`${d}T${t}:00+09:00`)
@@ -151,7 +151,7 @@ const fold=s=>{let o='',n=0;for(const c of s){const b=new TextEncoder().encode(c
 const sig=r=>[r.type,r.date,r.time,name(r),r.money].join('|')
 const hash=s=>{let h=5381;for(const c of s)h=(h*33^c.codePointAt(0))>>>0;return h.toString(36)}
 const todo=()=>recs.filter(r=>!r.done&&r.date&&r.cal!==sig(r)&&alarms(r).length)
-const ics=a=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//realtor-note//KO','CALSCALE:GREGORIAN',...a.flatMap(r=>alarms(r).flatMap(x=>['BEGIN:VEVENT',`UID:${r.id}-${hash(sig(r)+x.l)}@realtor-note`,'DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(x.at),'DTEND:'+stamp(new Date(+x.at+18e5)),'SUMMARY:'+ie(x.title),'DESCRIPTION:'+ie(body(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(x.title),'TRIGGER:'+(r.type==='visit'&&r.time?'-PT1H':'PT0M'),'END:VALARM','END:VEVENT'])),'END:VCALENDAR',''].map(fold).join('\r\n')
+const ics=a=>['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//realtor-note//KO','CALSCALE:GREGORIAN',...a.flatMap(r=>alarms(r).flatMap(x=>['BEGIN:VEVENT',`UID:${r.id}-${hash(sig(r)+x.l)}@realtor-note`,'DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(x.at),'DTEND:'+stamp(new Date(+x.at+18e5)),'SUMMARY:'+ie(x.title),'DESCRIPTION:'+ie(body(r)),'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+ie(x.title),'TRIGGER:'+(/visit|personal/.test(r.type)&&r.time?'-PT1H':'PT0M'),'END:VALARM','END:VEVENT'])),'END:VCALENDAR',''].map(fold).join('\r\n')
 function dl(name,text,type){const u=URL.createObjectURL(new Blob([text],{type})),a=el('a',{href:u,download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(/Mac/.test(navigator.userAgent)&&navigator.maxTouchPoints>1)
 // 보내는 도중 화면이 바뀌거나 앱이 닫혀도 이어지도록 상태를 저장한다
@@ -172,7 +172,7 @@ async function toCal(){const a=todo();if(!a.length)return alarmBox()
 function alarmBox(){const a=todo(),old=a.filter(r=>r.cal).length
  $('alarm').hidden=!a.length&&!sent.length;$('a1').hidden=!!sent.length;$('a2').hidden=!sent.length
  $('ah').textContent=sent.length?'캘린더에서 추가를 눌렀나요?':`아직 캘린더에 없는 알림이 ${a.length}건 있어요`
- $('ap').textContent=(sent.length?'캘린더 앱에 일정이 보이는지 확인한 다음 눌러 주세요.':IOS&&WAYS[way]==='share'?'공유 목록에서 "파일에 저장"을 고른 뒤, 파일 앱에서 alarm.ics를 눌러 추가해 주세요.':'계약일과 잔금일은 7일 전, 하루 전, 당일 오전 9시에 알립니다. 방문 약속은 1시간 전에 알립니다.')+(old?` 이 중 ${old}건은 내용이 바뀌었으니 캘린더의 예전 일정은 지워 주세요.`:'')}
+ $('ap').textContent=(sent.length?'캘린더 앱에 일정이 보이는지 확인한 다음 눌러 주세요.':IOS&&WAYS[way]==='share'?'공유 목록에서 "파일에 저장"을 고른 뒤, 파일 앱에서 alarm.ics를 눌러 추가해 주세요.':'계약일과 잔금일은 7일 전, 하루 전, 당일 오전 9시에 알립니다. 방문 약속과 시간이 있는 개인 일정은 1시간 전에 알립니다.')+(old?` 이 중 ${old}건은 내용이 바뀌었으니 캘린더의 예전 일정은 지워 주세요.`:'')}
 
 function item(r){
  const n=r.date?gap(r.date):null,e=el('div',{className:'it'+(KEY(r.type)?' k':'')+(r.done?' done':'')})

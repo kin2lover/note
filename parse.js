@@ -44,7 +44,10 @@ const parseNote = (() => {
     for (m of s.matchAll(/(^|[\s,])([가-힣]{1,4})\s?(고객|손님|사장|사모|선생|대표|씨|님)(님)?/g)) if (!STOP.test(m[2])) return /고객|손님/.test(m[3]) ? m[2] : (m[2] + ' ' + m[3] + (m[4] || '')).replace(/ (씨|님)/, '$1')
     return ''
   }
+  const PERSONAL = /^개인|병원|치과|한의원|검진|약국|학원|학교|유치원|어린이집|학부모|상담 예약|생일|제사|결혼식|돌잔치|장례|가족|아이 |애들|친정|시댁|남편|모임|회식|동창|미용실|네일|마사지|운동|요가|필라테스|헬스|여행|휴가|장보기|마트|은행|보험|자동차|세차|택배/
+  const WORK = /고객|손님|매물|전세|월세|매매|잔금|계약|임장|집 ?보|보여|매도|매수|임대|임차|세입자|집주인|아파트|빌라|오피스텔|상가|\d+호/
   function kind(s) {
+    if (PERSONAL.test(s) && !WORK.test(s)) return 'personal'
     if (/중도금/.test(s)) return 'call'
     if (/잔금/.test(s)) return 'balance'
     if (/계약(?!금|서|자|기간|조건|만료|갱신)/.test(s)) return 'contract'
@@ -77,6 +80,7 @@ const parseNote = (() => {
       for (const p of parts) {
         const d = date(p, now), t = time(p), money = (p.match(MONEY) || [''])[0].trim(), place = (p.match(PLACE) || [''])[0].trim(), w = who(p), ph = (p.match(PHONE) || [''])[0]
         let k = kind(p)
+        if (!k && cur?.type === 'personal' && !WORK.test(p) && !money) k = ''
         if (!k && money) k = place && !w ? 'listing' : cur && !cur.money && cur.type !== 'visit' && cur.type !== 'call' ? '' : 'request'
         if (!k && d && t) k = 'visit'
         if (k && !(cur && cur.type === k && !((d && cur.date) || (money && cur.money) || (place && cur.place && place !== cur.place)))) {
@@ -86,8 +90,8 @@ const parseNote = (() => {
         if (w) ctx.who = w
         if (place) ctx.place = place
         if (!cur) { lead = lead ? lead + ', ' + p : p; if (ph) ctx.phone = ph; continue }
-        cur.who ||= w || (cur.type === 'listing' ? '' : ctx.who); cur.place ||= place || (cur.type === 'request' ? '' : ctx.place)
-        cur.phone ||= ph || ctx.phone || ''; cur.money ||= money; cur.date ||= d ? iso(d) : ''; cur.time ||= t
+        cur.who ||= w || (/listing|personal/.test(cur.type) ? '' : ctx.who); cur.place ||= place || (/request|personal/.test(cur.type) ? '' : ctx.place)
+        cur.phone ||= ph || (cur.type === 'personal' ? '' : ctx.phone) || ''; cur.money ||= money; cur.date ||= d ? iso(d) : ''; cur.time ||= t
         cur.memo = cur.memo ? cur.memo + ', ' + p : p
       }
       close()
